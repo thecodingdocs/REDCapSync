@@ -75,6 +75,11 @@ clean_redcap_log <- function(redcap_log, drop_exports = FALSE) {
                                     action_var = "details",
                                     start_match = LOG_DETAILS_REPOSITORY,
                                     label = "Repository")
+  redcap_log <- redcap_log_labeller(redcap_log = redcap_log,
+                                    compare_rows = design_rows,
+                                    action_var = "details",
+                                    start_match = LOG_DETAILS_USERS,
+                                    label = "Users")
   # end ------------
   redcap_log$record_id <- NULL
   ignore <- which(redcap_log$action_type == "Update" & is.na(redcap_log$record))
@@ -344,6 +349,11 @@ LOG_ACTION_USERS <- c("Add user ",
                       "User removed from user role",
                       "Updated User Expiration ",
                       "Update user ")
+#' @noRd
+LOG_DETAILS_USERS <- c("Assign user to data access group user",
+                       "Remove user from data access group user",
+                       "DAG Switcher: Assign user to",
+                       "DAG Switcher: Remove user from")
 #' @noRd
 LOG_DETAILS_COMMENTS <- c("Add field comment ",
                           "Edit field comment ",

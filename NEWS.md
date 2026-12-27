@@ -5,6 +5,14 @@
 * Waiting for suggestions/issues on GitHub issues page(s)
 * Adding additional testing
 
+## New Features
+
+* New `fake_record_ids` parameter for `project$generate_dataset` for deidentification 
+* New predefined datasets feature dataset generation `REDCapSyncDataset$private_methods$predefined_datasets()`
+
+## Fixes
+* account for matrices in data dictionaries and labeling
+
 # REDCapSync 0.2.1
 
 ## Fixes

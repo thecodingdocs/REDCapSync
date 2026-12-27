@@ -197,6 +197,7 @@ users and log.}
     \item \href{#method-REDCapSyncProject-print}{\code{REDCapSyncProject$print()}}
     \item \href{#method-REDCapSyncProject-sync}{\code{REDCapSyncProject$sync()}}
     \item \href{#method-REDCapSyncProject-add_dataset}{\code{REDCapSyncProject$add_dataset()}}
+    \item \href{#method-REDCapSyncProject-add_dataset_predefined}{\code{REDCapSyncProject$add_dataset_predefined()}}
     \item \href{#method-REDCapSyncProject-add_field}{\code{REDCapSyncProject$add_field()}}
     \item \href{#method-REDCapSyncProject-add_transformation}{\code{REDCapSyncProject$add_transformation()}}
     \item \href{#method-REDCapSyncProject-remove_added_fields}{\code{REDCapSyncProject$remove_added_fields()}}
@@ -316,6 +317,7 @@ is \code{TRUE}.}
   annotate_from_log = TRUE,
   include_comments = TRUE,
   include_added_fields = TRUE,
+  fake_record_ids = FALSE,
   with_links = TRUE,
   separate = FALSE,
   use_csv = FALSE,
@@ -390,6 +392,8 @@ is \code{TRUE}.}
 is \code{TRUE}.}
       \item{\code{include_comments}}{Logical. Include field comments. Default is \code{TRUE}.}
       \item{\code{include_added_fields}}{Logical. Include added fields. Default is \code{TRUE}.}
+      \item{\code{fake_record_ids}}{Logical. Convert record_ids to randomly generated fake
+records_ids. Default is \code{FALSE}.}
       \item{\code{with_links}}{Logical. Include hyperlinks in Excel exports. Default is
 \code{FALSE}.}
       \item{\code{separate}}{Logical. Separate each form into distinct files (vs.
@@ -401,6 +405,27 @@ folder).}
 \verb{<project_name>_<dataset_name>}).}
       \item{\code{hard_reset}}{Logical. Overwrite existing dataset files. Default is
 \code{FALSE}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-REDCapSyncProject-add_dataset_predefined"></a>}}
+\if{latex}{\out{\hypertarget{method-REDCapSyncProject-add_dataset_predefined}{}}}
+\subsection{\code{REDCapSyncProject$add_dataset_predefined()}}{
+  Add a new dataset entry based on predefined options.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{REDCapSyncProject$add_dataset_predefined(dataset_name, use_csv = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{dataset_name}}{Character. Name of the dataset configuration to create,
+load, or reference.}
+      \item{\code{use_csv}}{Logical. Use CSV format instead of Excel. Default is \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -500,7 +525,9 @@ return project object. Example,
 \if{html}{\out{<a id="method-REDCapSyncProject-load_dataset"></a>}}
 \if{latex}{\out{\hypertarget{method-REDCapSyncProject-load_dataset}{}}}
 \subsection{\code{REDCapSyncProject$load_dataset()}}{
-  Load dataset if previously defined with \code{add_dataset}.
+  Load dataset if previously defined with \code{add_dataset} or
+one of \code{prefined_datasets} from
+\code{REDCapSyncDataset$private_methods$predefined_datasets()}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{REDCapSyncProject$load_dataset(dataset_name, envir = NULL)}
@@ -571,7 +598,8 @@ custom datasets.
   include_log = FALSE,
   annotate_from_log = TRUE,
   include_comments = FALSE,
-  include_added_fields = TRUE
+  include_added_fields = TRUE,
+  fake_record_ids = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -641,6 +669,8 @@ is \code{TRUE}.}
 is \code{TRUE}.}
       \item{\code{include_comments}}{Logical. Include field comments. Default is \code{TRUE}.}
       \item{\code{include_added_fields}}{Logical. Include added fields. Default is \code{TRUE}.}
+      \item{\code{fake_record_ids}}{Logical. Convert record_ids to randomly generated fake
+records_ids. Default is \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }

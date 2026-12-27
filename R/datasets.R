@@ -171,7 +171,8 @@ generate_project_dataset <- function(project,
                                      include_log = FALSE,
                                      annotate_from_log = TRUE,
                                      include_comments = FALSE,
-                                     include_added_fields = TRUE) {
+                                     include_added_fields = TRUE,
+                                     fake_record_ids = FALSE) {
   assert_setup_project(project)
   id_col <- project$metadata$id_col
   if (missing(dataset_name)) {
@@ -311,14 +312,14 @@ generate_project_dataset <- function(project,
       )
     }
   }
-  records <- extract_project_records(data_list)[[1L]]
-  record_sum <- record_sum[which(record_sum[[id_col]] %in% records), ]
+  record_ids <- extract_project_records(data_list)[[1L]]
+  record_sum <- record_sum[which(record_sum[[id_col]] %in% record_ids), ]
   rownames(record_sum) <- NULL
   data_list$records <- record_sum
   if (data_list$redcap$has_log_access) {
     data_list$log <- extract_log(
       data_list = data_list,
-      records = records,
+      records = record_ids,
       drop_details = project$settings$log_drop_details
     )
     if (include_comments) {
@@ -332,7 +333,7 @@ generate_project_dataset <- function(project,
     annotate_from_log <- FALSE
   }
   if (include_records) {
-    if (!is.null(records)) {
+    if (!is.null(record_ids)) {
       data_list$records <- annotate_records(data_list = data_list,
                                             annotate = annotate_from_log)
     }
@@ -341,7 +342,7 @@ generate_project_dataset <- function(project,
     if (data_list$redcap$has_user_access) {
       data_list$users <- annotate_users(
         data_list = data_list,
-        records = records,
+        records = record_ids,
         annotate = annotate_from_log,
         drop_blanks = drop_blanks
       )
@@ -359,9 +360,27 @@ generate_project_dataset <- function(project,
       # warning
     }
   }
-  # add headers-------
+  # fake_record_ids --------------
   form_names <- names(data_list$data)
-  n_records <- length(records)
+  n_records <- length(record_ids)
+  if (fake_record_ids) {
+    ledger <- data.frame(
+      old = record_ids,
+      new = generate_redcap_ids(
+        project = project,
+        needed_n = length(record_ids),
+        chosen_length = max(c(3L, nchar(n_records) + 1L)),
+        prefix = "FAKE"
+      )
+    )
+    for (form_name in names(data_list$data)) {
+      form <- data_list$data[[form_name]]
+      form[[id_col]] <- ledger$new[match(form[[id_col]], ledger$old)]
+      data_list$data[[form_name]] <- form
+    }
+    data_list$metadata$record_ledger <- ledger
+  }
+  # add headers-------
   data_list$dataset_details <- list(
     dataset_name = dataset_name,
     transformation_type = transformation_type,
@@ -385,6 +404,7 @@ generate_project_dataset <- function(project,
     annotate_from_log = annotate_from_log,
     include_comments = include_comments,
     include_added_fields = include_added_fields,
+    fake_record_ids = fake_record_ids,
     with_links = NULL,
     separate = NULL,
     use_csv = NULL,
@@ -408,14 +428,27 @@ generate_project_dataset <- function(project,
 load_project_dataset <- function(project, dataset_name) {
   assert_setup_project(project)
   assert_env_name(dataset_name, max.chars = 31L)
-  if (!dataset_name %in% names(project$datasets)) {
-    cli_abort("{dataset_name} is not included in the current project datasets")
+  loadable_names <- project$datasets |>
+    names() |>
+    append(PREDEFINED_DATASETS) |>
+    unique()
+  if (!dataset_name %in% loadable_names) {
+    cli_abort(paste0(
+      "{dataset_name} is not included in the current project datasets",
+      " or in predefined datasets."
+    ))
   } # can save to R_objects for faster retrieval
   dataset_details <- project$datasets[[dataset_name]]#warning for other params?
+  if (is.null(dataset_details)) { #is_dataset function needed?
+    dataset_details <- get_predefined_dataset_params(dataset_name)
+    cli_alert_info("loading predefined dataset {dataset_name}")
+  } else {
+    cli_alert_info("loading user-defined dataset {dataset_name}")
+  }
   data_list <- generate_project_dataset( # filter for adding new params
     project = project,
     dataset_name = dataset_name,
-    transformation_type = dataset_details$transformation_type, # verificaiton?
+    transformation_type = dataset_details$transformation_type, # verify?
     merge_form_name = dataset_details$merge_form_name,
     filter_list = dataset_details$filter_list,
     filter_strict = dataset_details$filter_strict,
@@ -435,7 +468,8 @@ load_project_dataset <- function(project, dataset_name) {
     include_log = dataset_details$include_log,
     annotate_from_log = dataset_details$annotate_from_log,
     include_comments = dataset_details$include_comments,
-    include_added_fields = dataset_details$include_added_fields
+    include_added_fields = dataset_details$include_added_fields,
+    fake_record_ids = dataset_details$fake_record_ids
   )
   invisible(data_list)
 }
@@ -465,6 +499,7 @@ add_project_dataset <- function(project,
                                 annotate_from_log = TRUE,
                                 include_comments = TRUE,
                                 include_added_fields = TRUE,
+                                fake_record_ids = FALSE,
                                 with_links = TRUE,
                                 separate = FALSE,
                                 use_csv = FALSE,
@@ -511,6 +546,7 @@ add_project_dataset <- function(project,
     annotate_from_log = annotate_from_log,
     include_comments = include_comments,
     include_added_fields = include_added_fields,
+    fake_record_ids = fake_record_ids,
     with_links = with_links,
     separate = separate,
     use_csv = use_csv,
@@ -1618,7 +1654,8 @@ get_dataset_records <- function(project, dataset_name) {
     include_log = FALSE,
     annotate_from_log = FALSE,
     include_comments = FALSE,
-    include_added_fields = FALSE
+    include_added_fields = FALSE,
+    fake_record_ids = FALSE
   )
   data_list$records[[id_col]]
 }
@@ -1680,9 +1717,8 @@ check_datasets <- function(project, dataset_names) {
 }
 #' @noRd
 add_default_datasets <- function(project,
-                                 exclude_identifiers = TRUE,
-                                 exclude_free_text = TRUE,
-                                 date_handling = "none",
+                                 dataset_names = c("REDCapSync",
+                                                   "REDCapSync_raw"),
                                  use_csv = FALSE) {
   with_links <- FALSE
   if (is_something(project$data)) {
@@ -1690,59 +1726,201 @@ add_default_datasets <- function(project,
   }
   assert_logical(exclude_identifiers)
   assert_logical(exclude_free_text)
-  dataset_name <- "REDCapSync_raw"
-  project <- add_project_dataset(
-    project = project,
-    dataset_name = dataset_name,
-    transformation_type = "none",
-    filter_list = NULL,
-    exclude_identifiers = exclude_identifiers,
-    exclude_free_text = exclude_free_text,
-    date_handling = "none",
-    labelled = FALSE,
-    clean = FALSE,
-    drop_blanks = FALSE,
-    drop_others = NULL,
-    include_metadata = TRUE,
-    include_records = FALSE,
-    include_users = TRUE,
-    include_log = FALSE,
-    annotate_from_log = FALSE,
-    include_comments = TRUE,
-    include_added_fields = FALSE,
-    with_links = with_links,
-    separate = TRUE,
-    use_csv = use_csv,
-    dir_other = file.path(project$dir_path, "REDCap", project$project_name),
-    file_name = project$project_name
+  assert_subset(
+    x = dataset_names,
+    choices = PREDEFINED_DATASETS,
+    empty.ok = FALSE
   )
-  dataset_name <- "REDCapSync"
-  project <- add_project_dataset(
-    project = project,
-    dataset_name = dataset_name,
-    transformation_type = "default",
-    filter_list = NULL,
-    exclude_identifiers = exclude_identifiers,
-    exclude_free_text = exclude_free_text,
-    date_handling = "none",
-    labelled = TRUE,
-    clean = TRUE,
-    drop_blanks = FALSE,
-    drop_others = NULL,
-    include_metadata = TRUE,
-    include_records = TRUE,
-    include_users = TRUE,
-    include_log = FALSE,
-    annotate_from_log = TRUE,
-    include_comments = TRUE,
-    include_added_fields = TRUE,
-    with_links = with_links,
-    separate = FALSE,
-    use_csv = use_csv,
-    dir_other = file.path(project$dir_path, "output"),
-    file_name = paste0(project$project_name, "_", dataset_name)
-  )
+  for (dataset_name in dataset_names){
+    is_raw_dataset <- dataset_name == "REDCapSync_raw"
+    dataset_details <- get_predefined_dataset_params(dataset_name)
+    dir_other <- file.path(project$dir_path, "output")
+    file_name <- paste0(project$project_name, "_", dataset_name)
+    if (is_raw_dataset) {
+      dir_other <- file.path(project$dir_path, "REDCap", project$project_name)
+      file_name <- project$project_name
+    }
+    project <- add_project_dataset(
+      project = project,
+      dataset_name = dataset_name,
+      transformation_type = dataset_details$transformation_type, # verify?
+      merge_form_name = dataset_details$merge_form_name,
+      filter_list = dataset_details$filter_list,
+      filter_strict = dataset_details$filter_strict,
+      field_names = dataset_details$field_names,
+      form_names = dataset_details$form_names,
+      exclude_identifiers = dataset_details$exclude_identifiers,
+      exclude_free_text = dataset_details$exclude_free_text,
+      date_handling = dataset_details$date_handling,
+      labelled = dataset_details$labelled,
+      clean = dataset_details$clean,
+      drop_blanks = dataset_details$drop_blanks,
+      drop_missing_codes = dataset_details$drop_missing_codes,
+      drop_others = dataset_details$drop_others,
+      include_metadata = dataset_details$include_metadata,
+      include_records = dataset_details$include_records,
+      include_users = dataset_details$include_users,
+      include_log = dataset_details$include_log,
+      annotate_from_log = dataset_details$annotate_from_log,
+      include_comments = dataset_details$include_comments,
+      include_added_fields = dataset_details$include_added_fields,
+      fake_record_ids = dataset_details$fake_record_ids,
+      with_links = with_links && !dataset_details$fake_record_ids,
+      separate = is_raw_dataset,
+      use_csv = use_csv,
+      dir_other = dir_other,
+      file_name = file_name
+    )
+  }
   invisible(project)
+}
+#' @noRd
+PREDEFINED_DATASETS <- c("REDCapSync",
+                         "REDCapSync_identified",
+                         "REDCapSync_deidentified",
+                         "REDCapSync_fake_ids",
+                         "REDCapSync_raw")
+#' @noRd
+get_predefined_dataset_params <- function(dataset_name = "REDCapSync") {
+  assert_choice(dataset_name, PREDEFINED_DATASETS)
+  dataset_params <- switch(dataset_name,
+    "REDCapSync" = list(
+      dataset_name = "REDCapSync",
+      transformation_type = "default",
+      merge_form_name = "merged",
+      filter_field = NULL,
+      filter_choices = NULL,
+      filter_list = NULL,
+      filter_strict = TRUE,
+      field_names = NULL,
+      form_names = NULL,
+      exclude_identifiers = TRUE,
+      exclude_free_text = TRUE,
+      date_handling = "exclude_dates",
+      labelled = TRUE,
+      clean = TRUE,
+      drop_blanks = FALSE,
+      drop_missing_codes = FALSE,
+      drop_others = NULL,
+      include_metadata = TRUE,
+      include_records = TRUE,
+      include_users = TRUE,
+      include_log = FALSE,
+      annotate_from_log = TRUE,
+      include_comments = TRUE,
+      include_added_fields = TRUE,
+      fake_record_ids = FALSE
+    ),
+    "REDCapSync_identified" = list(
+      dataset_name = "REDCapSync",
+      transformation_type = "default",
+      merge_form_name = "merged",
+      filter_field = NULL,
+      filter_choices = NULL,
+      filter_list = NULL,
+      filter_strict = TRUE,
+      field_names = NULL,
+      form_names = NULL,
+      exclude_identifiers = FALSE,
+      exclude_free_text = FALSE,
+      date_handling = "none",
+      labelled = TRUE,
+      clean = TRUE,
+      drop_blanks = FALSE,
+      drop_missing_codes = FALSE,
+      drop_others = NULL,
+      include_metadata = TRUE,
+      include_records = TRUE,
+      include_users = TRUE,
+      include_log = FALSE,
+      annotate_from_log = TRUE,
+      include_comments = TRUE,
+      include_added_fields = TRUE,
+      fake_record_ids = FALSE
+    ),
+    "REDCapSync_raw" = list(
+      dataset_name = "REDCapSync_raw",
+      transformation_type = "none",
+      merge_form_name = "merged",
+      filter_field = NULL,
+      filter_choices = NULL,
+      filter_list = NULL,
+      filter_strict = TRUE,
+      field_names = NULL,
+      form_names = NULL,
+      exclude_identifiers = FALSE,
+      exclude_free_text = FALSE,
+      date_handling = "none",
+      labelled = FALSE,
+      clean = FALSE,
+      drop_blanks = FALSE,
+      drop_missing_codes = FALSE,
+      drop_others = NULL,
+      include_metadata = TRUE,
+      include_records = FALSE,
+      include_users = TRUE,
+      include_log = FALSE,
+      annotate_from_log = FALSE,
+      include_comments = TRUE,
+      include_added_fields = FALSE,
+      fake_record_ids = FALSE
+    ),
+    "REDCapSync_deidentified" = list(
+      dataset_name = "REDCapSync_deidentified",
+      transformation_type = "default",
+      merge_form_name = "merged",
+      filter_field = NULL,
+      filter_choices = NULL,
+      filter_list = NULL,
+      filter_strict = TRUE,
+      field_names = NULL,
+      form_names = NULL,
+      exclude_identifiers = TRUE,
+      exclude_free_text = TRUE,
+      date_handling = "zero_by_record",
+      labelled = TRUE,
+      clean = TRUE,
+      drop_blanks = FALSE,
+      drop_missing_codes = FALSE,
+      drop_others = NULL,
+      include_metadata = TRUE,
+      include_records = FALSE,
+      include_users = FALSE,
+      include_log = FALSE,
+      annotate_from_log = FALSE,
+      include_comments = FALSE,
+      include_added_fields = TRUE,
+      fake_record_ids = TRUE
+    ),
+    "REDCapSync_fake_ids" = list(
+      dataset_name = "REDCapSync_fake_ids",
+      transformation_type = "default",
+      merge_form_name = "merged",
+      filter_field = NULL,
+      filter_choices = NULL,
+      filter_list = NULL,
+      filter_strict = TRUE,
+      field_names = NULL,
+      form_names = NULL,
+      exclude_identifiers = TRUE,
+      exclude_free_text = TRUE,
+      date_handling = "zero_by_record",
+      labelled = TRUE,
+      clean = TRUE,
+      drop_blanks = FALSE,
+      drop_missing_codes = FALSE,
+      drop_others = NULL,
+      include_metadata = TRUE,
+      include_records = FALSE,
+      include_users = FALSE,
+      include_log = FALSE,
+      annotate_from_log = FALSE,
+      include_comments = FALSE,
+      include_added_fields = TRUE,
+      fake_record_ids = TRUE
+    )
+  )
+  dataset_params
 }
 #' @noRd
 DATE_HANDLING_CHOICES <- c(

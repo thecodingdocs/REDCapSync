@@ -8,12 +8,7 @@ test_that("add_default_datasets works!", {
   expect_all_false(datasets %in% names(project$datasets))
   expect_all_false(datasets %in% names(project$record_summary))
   expect_no_error({
-    project <- add_default_datasets(
-      project = project,
-      exclude_identifiers = TRUE,
-      exclude_free_text = TRUE,
-      date_handling = "none"
-    )
+    project <- add_default_datasets(project = project)
   })
   expect_all_true(datasets %in% names(project$datasets))
   expect_all_true(datasets %in% names(project$record_summary))
@@ -600,12 +595,7 @@ test_that("save_project_datasets works!", {
   expect_directory_exists(project$dir_path)
   # ensure default datasets present
   project <- clear_project_datasets(project)
-  project <- add_default_datasets(
-    project = project,
-    exclude_identifiers = TRUE,
-    exclude_free_text = TRUE,
-    date_handling = "none"
-  )
+  project <- add_default_datasets(project = project)
   expect_no_error({
     project_saved <- save_project_datasets(project, hard_reset = TRUE)
   })

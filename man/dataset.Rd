@@ -153,7 +153,8 @@ Users should construct objects using \link{REDCapSyncProject}.
   include_log = FALSE,
   annotate_from_log = TRUE,
   include_comments = FALSE,
-  include_added_fields = TRUE
+  include_added_fields = TRUE,
+  fake_record_ids = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -227,6 +228,8 @@ Default is \code{TRUE}.}
 change log. Default is \code{TRUE}.}
       \item{\code{include_comments}}{Logical. Include field comments. Default is \code{TRUE}.}
       \item{\code{include_added_fields}}{Logical. Include added fields. Default is \code{TRUE}.}
+      \item{\code{fake_record_ids}}{Logical. Convert record_ids to randomly generated fake
+records_ids. Default is \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }

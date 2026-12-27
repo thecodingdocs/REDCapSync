@@ -116,6 +116,8 @@
 #'   change log. Default is `TRUE`.
 #' @param include_comments Logical. Include field comments. Default is `TRUE`.
 #' @param include_added_fields Logical. Include added fields. Default is `TRUE`.
+#' @param fake_record_ids Logical. Convert record_ids to randomly generated fake
+#' records_ids. Default is `FALSE`.
 #' @param with_links Logical. Include hyperlinks in Excel exports. Default is
 #'   `TRUE`.
 #' @param separate Logical. Save each form as a separate file instead of a
@@ -220,10 +222,17 @@ REDCapSyncDataset <- R6Class(
                           include_log = FALSE,
                           annotate_from_log = TRUE,
                           include_comments = FALSE,
-                          include_added_fields = TRUE) {
+                          include_added_fields = TRUE,
+                          fake_record_ids = FALSE) {
       assert_setup_project(project) # message about internal?
       dataset <- NULL
-      if (dataset_name %in% names(project$datasets)) {
+      loadable_names <- project$datasets |>
+        names() |>
+        append(PREDEFINED_DATASETS) |>
+        unique()
+      if (dataset_name %in% loadable_names) {
+        cli_alert_warning("{dataset_name} is already a defined dataset")
+        cli_alert_info("It will be loaded... other paramers ignored")
         dataset <- load_project_dataset(project = project,
                                         dataset_name = dataset_name)
       }
@@ -253,7 +262,8 @@ REDCapSyncDataset <- R6Class(
           include_log = include_log,
           annotate_from_log = annotate_from_log,
           include_comments = include_comments,
-          include_added_fields = include_added_fields
+          include_added_fields = include_added_fields,
+          fake_record_ids = fake_record_ids
         )
       }
       self$data <- dataset$data
@@ -335,7 +345,10 @@ REDCapSyncDataset <- R6Class(
   private = list(
     details = NULL,
     redcap_list = NULL,
-    links_list = NULL
+    links_list = NULL,
+    predefined_datasets = function() {
+      PREDEFINED_DATASETS
+    }
   ),
   lock_objects = FALSE,
   cloneable = FALSE

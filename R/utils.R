@@ -380,3 +380,38 @@ null_if_na <- function(x) {
 quotes_if_na <- function(x) {
   ifelse(is.na(x), "", x)
 }
+#' @title generate_redcap_ids
+#' @description
+#' `r lifecycle::badge("experimental")`
+#' generate redcap record ids
+#' @param project REDCapSync project object
+#' @param needed_n integer length of new IDs needed
+#' @param random T/F for random
+#' @param prefix character string of ID prefix such as "ID" for "ID001"
+#' @param chosen_length integer length of padding for IDs
+#' @param start_n integer 0 or 1
+#' @return character string of new REDCap IDs not included in current object
+#' @keywords internal
+generate_redcap_ids <- function(project,
+                                needed_n,
+                                random = TRUE,
+                                prefix = "",
+                                chosen_length = 6L,
+                                start_n = 1L) {
+  project <- assert_setup_project(project)
+  assert_logical(random)
+  assert_integerish(chosen_length, lower = 1L)
+  assert_integerish(needed_n, lower = 1L)
+  assert_integerish(start_n, lower = 1L)
+  used <- project$record_summary[[project$metadata$id_col]]
+  chosen_max <- as.integer(paste(rep(9L, chosen_length), collapse = ""))
+  all <- paste0(prefix,
+                sprintf(paste0("%0", chosen_length, "d"), start_n:chosen_max))
+  unused <- all[which(!all %in% used)]
+  if (random) {
+    new_records <- sample(unused, needed_n, replace = FALSE)
+  } else {
+    new_records <- unused[1L:needed_n]
+  }
+  new_records
+}

@@ -176,6 +176,8 @@
 #' is `TRUE`.
 #' @param include_comments Logical. Include field comments. Default is `TRUE`.
 #' @param include_added_fields Logical. Include added fields. Default is `TRUE`.
+#' @param fake_record_ids Logical. Convert record_ids to randomly generated fake
+#' records_ids. Default is `FALSE`.
 #' @param hard_reset Logical. Overwrite existing dataset files. Default is
 #' `FALSE`.
 #' @param with_links Logical. Include hyperlinks in Excel exports. Default is
@@ -451,6 +453,7 @@ REDCapSyncProject <- R6Class(
                            annotate_from_log = TRUE,
                            include_comments = TRUE,
                            include_added_fields = TRUE,
+                           fake_record_ids = FALSE,
                            with_links = TRUE,
                            separate = FALSE,
                            use_csv = FALSE,
@@ -483,12 +486,23 @@ REDCapSyncProject <- R6Class(
         annotate_from_log = annotate_from_log,
         include_comments = include_comments,
         include_added_fields = include_added_fields,
+        fake_record_ids = fake_record_ids,
         with_links = with_links,
         separate = separate,
         use_csv = use_csv,
         dir_other = dir_other,
         file_name = file_name,
         hard_reset = hard_reset
+      )
+      invisible(self)
+    },
+    #' @description  Add a new dataset entry based on predefined options.
+    add_dataset_predefined = function(dataset_name, use_csv = FALSE) {
+      assert_choice(dataset_name, PREDEFINED_DATASETS)
+      private$project <- add_default_datasets(
+        project = private$project,
+        dataset_names = dataset_name,
+        use_csv = use_csv
       )
       invisible(self)
     },
@@ -543,11 +557,16 @@ REDCapSyncProject <- R6Class(
       private$project <- remove_project_transformation(private$project)
       invisible(self)
     },
-    #' @description  Load dataset if previously defined with `add_dataset`.
+    #' @description  Load dataset if previously defined with `add_dataset` or
+    #' one of `prefined_datasets` from
+    #' `REDCapSyncDataset$private_methods$predefined_datasets()`.
     load_dataset = function(dataset_name,
                             envir = NULL) {
-      dataset_names <- names(private$project$datasets)
-      assert_choice(dataset_name, dataset_names, null.ok = FALSE)
+      loadable_names <- private$project$datasets |>
+        names() |>
+        append(PREDEFINED_DATASETS) |>
+        unique()
+      assert_choice(dataset_name, loadable_names, null.ok = FALSE)
       assert_environment(envir, null.ok = TRUE)
       dataset <- REDCapSyncDataset$new(project = private$project,
                                        dataset_name = dataset_name)
@@ -589,15 +608,10 @@ REDCapSyncProject <- R6Class(
                                 include_log = FALSE,
                                 annotate_from_log = TRUE,
                                 include_comments = FALSE,
-                                include_added_fields = TRUE) {
+                                include_added_fields = TRUE,
+                                fake_record_ids = FALSE) {
       assert_environment(envir, null.ok = TRUE)
-      provided_dataset_name <- !missing(dataset_name)
-      if (provided_dataset_name) {
-        if (dataset_name %in% names(private$project$datasets)) {
-          cli_alert_warning("{dataset_name} is already a defined dataset")
-          cli_alert_info("It will be loaded... other paramers ignored")
-        }
-      } else {
+      if (missing(dataset_name)) {
         dataset_name <- "custom"
         i <- 0L
         while (dataset_name %in% names(private$project$datasets)) {
@@ -631,7 +645,8 @@ REDCapSyncProject <- R6Class(
         include_log = include_log,
         annotate_from_log = annotate_from_log,
         include_comments = include_comments,
-        include_added_fields = include_added_fields
+        include_added_fields = include_added_fields,
+        fake_record_ids = fake_record_ids
       )
       dataset$to_envir(envir = envir)
       invisible(dataset)

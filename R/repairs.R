@@ -175,7 +175,11 @@ repair_setup_project <- function(project) {
       for (dataset_name in names(project$datasets)) {
         project$datasets[[dataset_name]]$transformation_type <-
           project$datasets[[dataset_name]]$transformation_type |>
-          switch ("merge_non_repeating" = "merged_simple", "default")
+          switch("merge_non_repeating" = "merged_simple", "default")
+        project$datasets[[dataset_name]]$fake_record_ids <-
+          project$datasets[[dataset_name]]$fake_record_ids |>
+          test_logical(len = 1L, any.missing = FALSE) |>
+          ifelse(project$datasets[[dataset_name]]$fake_record_ids, FALSE)
       }
     }
     # internals

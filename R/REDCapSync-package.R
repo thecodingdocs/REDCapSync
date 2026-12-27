@@ -19,6 +19,7 @@
 #' @importFrom checkmate assert_r6
 #' @importFrom checkmate assert_set_equal
 #' @importFrom checkmate assert_string
+#' @importFrom checkmate assert_subset
 #' @importFrom checkmate assert_tibble
 #' @importFrom checkmate assert_true
 #' @importFrom checkmate check_directory_exists

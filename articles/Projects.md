@@ -33,10 +33,11 @@ names(REDCapSyncProject$active)
 
 # projects have public methods
 names(REDCapSyncProject$public_methods) |> setdiff("initialize")
-#>  [1] "print"                 "sync"                  "add_dataset"          
-#>  [4] "add_field"             "add_transformation"    "remove_added_fields"  
-#>  [7] "remove_transformation" "load_dataset"          "remove_datasets"      
-#> [10] "generate_dataset"      "save_datasets"         "save_dataset"         
-#> [13] "save"                  "set_keyring_token"     "test_token"           
-#> [16] "url_launch"            "url_record_launch"     "upload"
+#>  [1] "print"                  "sync"                   "add_dataset"           
+#>  [4] "add_dataset_predefined" "add_field"              "add_transformation"    
+#>  [7] "remove_added_fields"    "remove_transformation"  "load_dataset"          
+#> [10] "remove_datasets"        "generate_dataset"       "save_datasets"         
+#> [13] "save_dataset"           "save"                   "set_keyring_token"     
+#> [16] "test_token"             "url_launch"             "url_record_launch"     
+#> [19] "upload"
 ```

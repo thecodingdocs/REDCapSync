@@ -9,12 +9,16 @@
 
 ## REDCapSync 0.2.1
 
+CRAN release: 2026-09-28
+
 ### Fixes
 
 - DESCRIPTION file error fix
 - additional tests for fields to get 90% coverage
 
 ## REDCapSync 0.2.0
+
+CRAN release: 2026-09-28
 
 ### New Features
 

@@ -205,6 +205,8 @@ for using the dataset objects
 
 - [`REDCapSyncProject$add_dataset()`](#method-REDCapSyncProject-add_dataset)
 
+- [`REDCapSyncProject$add_dataset_predefined()`](#method-REDCapSyncProject-add_dataset_predefined)
+
 - [`REDCapSyncProject$add_field()`](#method-REDCapSyncProject-add_field)
 
 - [`REDCapSyncProject$add_transformation()`](#method-REDCapSyncProject-add_transformation)
@@ -338,6 +340,7 @@ Add a new dataset entry
       annotate_from_log = TRUE,
       include_comments = TRUE,
       include_added_fields = TRUE,
+      fake_record_ids = FALSE,
       with_links = TRUE,
       separate = FALSE,
       use_csv = FALSE,
@@ -476,6 +479,11 @@ Add a new dataset entry
 
   Logical. Include added fields. Default is `TRUE`.
 
+- `fake_record_ids`:
+
+  Logical. Convert record_ids to randomly generated fake records_ids.
+  Default is `FALSE`.
+
 - `with_links`:
 
   Logical. Include hyperlinks in Excel exports. Default is `FALSE`.
@@ -501,6 +509,27 @@ Add a new dataset entry
 - `hard_reset`:
 
   Logical. Overwrite existing dataset files. Default is `FALSE`.
+
+------------------------------------------------------------------------
+
+### `REDCapSyncProject$add_dataset_predefined()`
+
+Add a new dataset entry based on predefined options.
+
+#### Usage
+
+    REDCapSyncProject$add_dataset_predefined(dataset_name, use_csv = FALSE)
+
+#### Arguments
+
+- `dataset_name`:
+
+  Character. Name of the dataset configuration to create, load, or
+  reference.
+
+- `use_csv`:
+
+  Logical. Use CSV format instead of Excel. Default is `FALSE`.
 
 ------------------------------------------------------------------------
 
@@ -610,7 +639,9 @@ Remove custom transformation.
 
 ### `REDCapSyncProject$load_dataset()`
 
-Load dataset if previously defined with `add_dataset`.
+Load dataset if previously defined with `add_dataset` or one of
+`prefined_datasets` from
+`REDCapSyncDataset$private_methods$predefined_datasets()`.
 
 #### Usage
 
@@ -680,7 +711,8 @@ is provided here for ad-hoc custom datasets.
       include_log = FALSE,
       annotate_from_log = TRUE,
       include_comments = FALSE,
-      include_added_fields = TRUE
+      include_added_fields = TRUE,
+      fake_record_ids = FALSE
     )
 
 #### Arguments
@@ -816,6 +848,11 @@ is provided here for ad-hoc custom datasets.
 - `include_added_fields`:
 
   Logical. Include added fields. Default is `TRUE`.
+
+- `fake_record_ids`:
+
+  Logical. Convert record_ids to randomly generated fake records_ids.
+  Default is `FALSE`.
 
 ------------------------------------------------------------------------
 
@@ -975,124 +1012,34 @@ projects$test_names() # available test projects
 #>  [9] "TEST_REDCAPR_LONGITUDINAL" "TEST_REDCAPR_CLIN_TRIAL"  
 project <- setup_project("TEST_CLASSIC", dir_path = tempdir())
 #> ! No cached projects... use `setup_project(...)`
-#> ✔ Directory is Valid! /tmp/RtmpBMvVWe
-#> ✔ Loaded TEST project TEST_CLASSIC!
-#> ! Does not actually communicate with any REDCap API
-#> Warning: Selecting ‘env’ backend. Secrets are stored in environment variables
-#> ! No valid token in session: Sys.getenv('REDCAPSYNC_TEST_CLASSIC')
+#> ✔ Directory is Valid! /tmp/Rtmp29B1Xj
+#> Error in add_default_datasets(project): object 'exclude_identifiers' not found
 
 # Sync data from REDCap
 project$sync()
-#> ℹ TEST projects do not communicate with the API
-#> ✔ Saved TEST_CLASSIC_text.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_text.xlsx
-#> ✔ Saved TEST_CLASSIC_other.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_other.xlsx
-#> ✔ Saved TEST_CLASSIC_cancer.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_cancer.xlsx
-#> ✔ Saved TEST_CLASSIC_forms.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_forms.xlsx
-#> ✔ Saved TEST_CLASSIC_fields.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_fields.xlsx
-#> ✔ Saved TEST_CLASSIC_choices.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_choices.xlsx
-#> ✔ Saved TEST_CLASSIC_missing_codes.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_missing_codes.xlsx
-#> ✔ Saved TEST_CLASSIC_users.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_users.xlsx
-#> ✔ Saved TEST_CLASSIC_dataset_details.xlsx: /tmp/RtmpBMvVWe/REDCap/TEST_CLASSIC/TEST_CLASSIC_dataset_details.xlsx
-#> ✔ Saved TEST_CLASSIC_REDCapSync.xlsx: /tmp/RtmpBMvVWe/output/TEST_CLASSIC_REDCapSync.xlsx
+#> Error: object 'project' not found
 
 # Access data and metadata
 head(project$data$text)
-#>   record_id  var_text_only    var_last_name var_birth_date var_text_ontology
-#> 1         1 Just some text             Rose     1995-12-01     ctcae5:C57293
-#> 2         2           <NA>           Gorthy     1971-11-21              <NA>
-#> 3         3           <NA>           Parker     1968-10-04              <NA>
-#> 4         4           <NA>           Thomas     1946-02-19              <NA>
-#> 5         5           <NA> Oversole-Lutters     1951-04-01              <NA>
-#> 6         6           <NA>           Fisher     1997-09-26              <NA>
-#>   var_text_date_dmy var_text_date_mdy var_text_date_ymd
-#> 1        2025-11-19        2025-11-19        2025-11-19
-#> 2        2024-04-23        2024-06-22        2024-05-11
-#> 3        2024-03-28        2024-04-14        2024-10-26
-#> 4        2024-11-21        2024-05-23        2024-12-31
-#> 5        2024-10-08        2024-04-17        2024-09-09
-#> 6        2024-11-08        2024-01-31        2024-03-16
-#>   var_text_datetime_dmy_hm var_text_datetime_mdy_hm var_text_datetime_ymd_hm
-#> 1      2025-11-19 19:55:00      2025-11-19 19:55:00                  Unknown
-#> 2      2024-08-30 15:30:00      2024-06-18 09:20:00         2024-10-20 14:45
-#> 3      2024-08-28 18:49:00      2024-12-15 18:55:00         2024-08-06 11:24
-#> 4      2024-10-06 16:49:00      2024-01-26 12:03:00         2024-03-24 01:23
-#> 5      2024-06-07 09:43:00      2024-06-13 01:07:00         2024-12-05 14:51
-#> 6      2024-11-15 17:58:00      2024-07-17 00:09:00         2024-04-01 08:17
-#>   var_text_datetime_mdy_hms var_text_datetime_ymd_hms      var_text_email
-#> 1       2025-11-19 19:55:20       2025-11-19 19:55:20   brandon@gmail.com
-#> 2       2024-04-16 08:36:17       2024-07-11 07:58:51  olsen@fakemail.com
-#> 3       2024-02-28 03:36:58       2024-11-16 14:36:39  knott@fakemail.com
-#> 4       2024-06-06 14:42:10       2024-05-31 02:53:51 garcia@fakemail.com
-#> 5       2024-12-25 13:38:05       2024-10-13 19:33:21   cain@fakemail.com
-#> 6       2024-08-23 18:04:22       2024-05-09 09:25:04   zusi@fakemail.com
-#>   var_text_integer var_text_letters var_text_number var_text_number_1dec
-#> 1                5              ABC         123.565                  1.1
-#> 2               82                c              34                   74
-#> 3               32                u              18                 97.7
-#> 4               49                j              61                 43.2
-#> 5               29                m              12                 71.7
-#> 6               53                d              51                   34
-#>   var_text_number_2dec var_text_phone_nam var_text_time_hms var_text_time_hm
-#> 1                 <NA>     (215) 900-6000          19:56:08         19:56:00
-#> 2                 53.3               <NA>          11:14:28         05:11:00
-#> 3                80.91               <NA>          14:42:43         00:50:00
-#> 4                85.45               <NA>          04:30:38         05:31:00
-#> 5                65.79               <NA>          19:55:00         01:58:00
-#> 6                83.68               <NA>          07:28:19         14:34:00
-#>   var_text_zipcode text_complete
-#> 1            19116    Unverified
-#> 2             <NA>      Complete
-#> 3             <NA>      Complete
-#> 4             <NA>    Unverified
-#> 5             <NA>    Incomplete
-#> 6             <NA>    Incomplete
+#> Error: object 'project' not found
 project$metadata$fields[1:5, ]
-#>          field_name form_name section_header field_type field_label
-#> 1         record_id      text           <NA>       text   Record ID
-#> 2     var_text_only      text           <NA>       text   Text Only
-#> 3     var_last_name      text           <NA>       text   Last Name
-#> 4    var_birth_date      text           <NA>       text  Birth Date
-#> 5 var_text_ontology      text           <NA>       text    Ontology
-#>   select_choices_or_calculations       field_note
-#> 1                           <NA> Note about field
-#> 2                           <NA> Note about field
-#> 3                           <NA> Note about field
-#> 4                           <NA> Note about field
-#> 5                BIOPORTAL:CTCAE Note about field
-#>   text_validation_type_or_show_slider_number text_validation_min
-#> 1                                       <NA>                <NA>
-#> 2                                       <NA>                <NA>
-#> 3                                       <NA>                <NA>
-#> 4                                   date_dmy                <NA>
-#> 5                                       <NA>                <NA>
-#>   text_validation_max identifier branching_logic required_field
-#> 1                <NA>       <NA>            <NA>           <NA>
-#> 2                <NA>       <NA>            <NA>           <NA>
-#> 3                <NA>          y            <NA>           <NA>
-#> 4                <NA>          y            <NA>           <NA>
-#> 5                <NA>       <NA>            <NA>           <NA>
-#>   custom_alignment question_number matrix_group_name matrix_ranking
-#> 1             <NA>            <NA>              <NA>           <NA>
-#> 2             <NA>            <NA>              <NA>           <NA>
-#> 3             <NA>            <NA>              <NA>           <NA>
-#> 4             <NA>            <NA>              <NA>           <NA>
-#> 5             <NA>            <NA>              <NA>           <NA>
-#>   field_annotation
-#> 1             <NA>
-#> 2             <NA>
-#> 3             <NA>
-#> 4             <NA>
-#> 5             <NA>
+#> Error: object 'project' not found
 
 forms <- project$metadata$forms # unchanged metadata
+#> Error: object 'project' not found
 fields <- project$metadata$fields # unchanged metadata
+#> Error: object 'project' not found
 choices <- project$metadata$choices # unchanged metadata
+#> Error: object 'project' not found
 
 users <- project$redcap$users # unchanged users
+#> Error: object 'project' not found
 log <- project$redcap$log # unchanged log
+#> Error: object 'project' not found
 
 project$test_token()
-#> ℹ TEST projects do not communicate with the API
+#> Error: object 'project' not found
 
 dataset <- project$load_dataset("REDCapSync")
+#> Error: object 'project' not found
 ```

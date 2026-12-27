@@ -162,7 +162,8 @@ Users should construct objects using
       include_log = FALSE,
       annotate_from_log = TRUE,
       include_comments = FALSE,
-      include_added_fields = TRUE
+      include_added_fields = TRUE,
+      fake_record_ids = FALSE
     )
 
 #### Arguments
@@ -305,6 +306,11 @@ Users should construct objects using
 
   Logical. Include added fields. Default is `TRUE`.
 
+- `fake_record_ids`:
+
+  Logical. Convert record_ids to randomly generated fake records_ids.
+  Default is `FALSE`.
+
 ------------------------------------------------------------------------
 
 ### `REDCapSyncDataset$print()`
@@ -405,5 +411,5 @@ dataset <- project$generate_dataset(
  )
 
 dataset$save(dir_other = tempdir())
-#> ✔ Saved TEST_CLASSIC_stage_2_patients.xlsx: /tmp/RtmpBMvVWe/TEST_CLASSIC_stage_2_patients.xlsx
+#> ✔ Saved TEST_CLASSIC_stage_2_patients.xlsx: /tmp/Rtmp29B1Xj/TEST_CLASSIC_stage_2_patients.xlsx
 ```

@@ -77,8 +77,8 @@ assert_blank_project <- function(project) {
 assert_setup_project <- function(project) {
   assert_blank_project(project)
   assert_env_name(project$project_name, max.chars = 31L, all_caps = TRUE)
-  # dir_path
-  # redcap_uri
+  #dir_path
+  #redcap_uri
   assert_env_name(project$token_name, max.chars = 50L, all_caps = TRUE)
   #redcap --------------
   assert_choice(project$redcap$timezone, OlsonNames())
@@ -179,6 +179,16 @@ assert_setup_project <- function(project) {
   assert_logical(project$settings$add_default_datasets,
                  len = 1L,
                  any.missing = FALSE)
+  #datasets ------------
+  if (length(project$datasets) > 0) { # better assert_dataset_params
+    for (dataset_name in names(project$datasets)) {
+      assert_choice(project$datasets[[dataset_name]]$transformation_type,
+                    TRANSFORMATION_TYPES)
+      assert_logical(project$datasets[[dataset_name]]$fake_record_ids,
+                     len = 1L,
+                     any.missing = FALSE)
+    }
+  }
   #internals --------------
   assert_logical(project$internals$hard_reset, len = 1L, any.missing = FALSE)
   assert_logical(project$internals$was_updated,

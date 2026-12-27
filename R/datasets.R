@@ -1720,17 +1720,16 @@ add_default_datasets <- function(project,
                                  dataset_names = c("REDCapSync",
                                                    "REDCapSync_raw"),
                                  use_csv = FALSE) {
-  with_links <- FALSE
-  if (is_something(project$data)) {
-    with_links <- nrow(project$record_summary) <= 3000L
-  }
-  assert_logical(exclude_identifiers)
-  assert_logical(exclude_free_text)
+  assert_setup_project(project)
   assert_subset(
     x = dataset_names,
     choices = PREDEFINED_DATASETS,
     empty.ok = FALSE
   )
+  with_links <- FALSE
+  if (is_something(project$data)) {
+    with_links <- nrow(project$record_summary) <= 3000L
+  }
   for (dataset_name in dataset_names){
     is_raw_dataset <- dataset_name == "REDCapSync_raw"
     dataset_details <- get_predefined_dataset_params(dataset_name)
